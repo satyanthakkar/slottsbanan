@@ -1,0 +1,4 @@
+import { build } from 'esbuild'; import fs from 'fs'; import path from 'path';
+const stub = { name: 's', setup(b) { b.onResolve({ filter: /^\.\.\/build\// }, a => ({ path: path.resolve('build', a.path.replace('../build/', '')) })); b.onLoad({ filter: /ez-tree\/src\/lib\/textures\.js$/ }, () => ({ contents: 'export const getBarkTexture=()=>null,getLeafTexture=()=>null;' })); } };
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2021', loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.zz': 'binary' }, plugins: [stub], logLevel: 'warning' });
+const h = fs.readFileSync('src/index.html', 'utf8'), js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'), f = 'index.html'; fs.writeFileSync(f, h.replace('/*APP*/', () => js)); console.log(f, (fs.statSync(f).size / 1e6).toFixed(2) + ' MB');

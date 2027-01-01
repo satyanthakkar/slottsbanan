@@ -1,10 +1,42 @@
 # Slottsbanan
 
-Ett golfspel i webbläsaren: alla 18 hål på Slottsbanan i Haninge, från röd tee till koppen, med golfbil som du kör själv mellan slagen.
+Ett golfspel i webbläsaren: alla 18 hål på Slottsbanan i Haninge, från röd tee till koppen, i vädret du väljer. Kameran flyger till bollen, eller så kör du golfbilen dit själv.
 
 **Spela:** https://satyanthakkar.github.io/slottsbanan/
 
 Ideellt hobbyprojekt utan koppling till Haninge Golfklubb.
+
+## Bygg spelet
+Kräver Node 18 eller senare.
+
+    npm install
+    npm run build
+
+Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den filen som GitHub Pages visar.
+
+## Mappar
+- `src/` – spelet (three.js/WebGL)
+  - `main.js` spelflöde, kameror, scorekort, bilkörning, karta
+  - `core.js` höjddata, kartlager, underlag
+  - `world.js` himmel, mark, gräs, vatten, träd, slottet
+  - `props.js` flaggor, tees, hålskylt
+  - `cart.js` golfbilen
+  - `weather.js` väder, himlar, regn, fåglar och änder
+  - `golfer.js` golfaren, klubborna, sittställningen
+  - `physics.js` klubbor, bollflykt, rull, puttning, caddie
+  - `audio.js` ljud, `presets.js` trädformer, `index.html` gränssnitt
+- `build/` – färdiga data som spelet läser in
+- `verktyg/bana/` – Python: från banguide till kartlager och höjdmodell
+- `verktyg/golfare/` – Python/Blender: golfarens kropp, kläder och sving
+- `test/` – automatiska provrundor och skärmbilder
+
+Skripten i `verktyg/` och `test/` har sökvägar från min byggmiljö och behöver anpassas.
+Banguidens flygbilder ingår inte, eftersom de är upphovsrättsskyddade. De behövs bara om du vill rita om banan.
+
+## Ändra vanliga saker
+- Klubbornas längd: `full` i `CLUBS`, `src/physics.js`
+- Greenens fart: `MU` i `src/physics.js` (lägre är snabbare)
+- Bilens fart: `mx` i `api.drive`, `src/cart.js`
 
 ## Källor
 
