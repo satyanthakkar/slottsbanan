@@ -10,7 +10,7 @@ with sync_playwright() as p:
     g.tap('#play');w(1500);g.evaluate("(()=>{const g=G_,G=g.G;g.launchT(.8,0);let i=0;while(G.st=='fly'&&i++<4000)g.step(.05)})()");w(500);print(g.evaluate("G_.G.st"));g.tap('#next');w(4500)
     print('knapp',g.evaluate("!document.querySelector('#barb').hidden"));g.tap('#barb');w(1200)
     print('öppen',g.evaluate("G_.bar.on"));out=[]
-    for k in ['beer','cider','water','coffee','ham','shrimp','egg','bun']:
+    for k in ['beer','soda','water','coffee','choc','shrimp','egg','bun']:
         g.tap(f'[data-b={k}]');w(150);out.append(k+':'+str(g.evaluate("G_.bar.cur&&G_.bar.cur.id")));g.evaluate("(()=>{for(let i=0;i<220&&G_.bar.cur;i++)G_.step(.05)})()")
         if k in('shrimp','egg','bun'):
             g.evaluate(f"document.querySelector('[data-b={k}]').click();for(let i=0;i<37;i++)G_.step(.05)");g.screenshot(path=f"buildc/n{['shrimp','egg','bun'].index(k)+1}.png");g.evaluate("(()=>{for(let i=0;i<220&&G_.bar.cur;i++)G_.step(.05)})()")
