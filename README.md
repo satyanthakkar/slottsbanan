@@ -22,6 +22,7 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `props.js` flaggor, tees, hålskylt
   - `range.js` driving range: 42 utslagsplatser, mål och avståndsskyltar
   - `hunt.js` teleskophåven och vattnet under ytan
+  - `life.js` andra spelare, djur och bilar
   - `lang.js` engelska texter
   - `cart.js` golfbilen
   - `weather.js` väder, himlar, regn, fåglar och änder
@@ -67,3 +68,7 @@ Slås på under Inställningar: längre klubbor, valfri tee och formade slag (dr
 ## Bollhåv
 
 Nära vatten visas knappen Bollhåv. Koppen rymmer en boll i taget och måste vridas mot bollen. Livet under ytan är påhittat.
+
+## Liv på banan
+
+Andra spelare, greenkeeper, djur, parkerade och passerande bilar är påhittade och kan stängas av under Inställningar. Parkeringarna och vägen ligger där kartan visar.
