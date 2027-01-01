@@ -20,6 +20,7 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `core.js` höjddata, kartlager, underlag
   - `world.js` himmel, mark, gräs, vatten, träd, slottet
   - `props.js` flaggor, tees, hålskylt
+  - `range.js` driving range: 42 utslagsplatser, mål och avståndsskyltar
   - `cart.js` golfbilen
   - `weather.js` väder, himlar, regn, fåglar och änder
   - `golfer.js` golfaren, klubborna, sittställningen
@@ -48,3 +49,7 @@ Banguidens flygbilder ingår inte, eftersom de är upphovsrättsskyddade. De beh
 ## Licens
 
 Koden har [MIT-licens](LICENSE). Licensen gäller inte bandata i `build/` (kartlager, höjder, träd och `course.json`) eller spåren i `verktyg/bana/trace.py`, som bygger på källorna ovan och följer deras villkor. Bibliotekens licenser finns i [TREDJEPART.md](TREDJEPART.md).
+
+## Driving range
+
+Rangens läge, form och längd (cirka 250 m) kommer från OpenStreetMap och antalet platser (42) från klubbens uppgifter. Målens lägen är avlästa ur flygfoto. Målens utseende, taket, bollhuset och avståndsskyltarna är uppskattade.

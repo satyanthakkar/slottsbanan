@@ -71,6 +71,6 @@ float cloudSh(vec2 p){float n=texture2D(tN,p*.00125+vec2(.31,.12)-wind*time*.000
 // the same height field as the physics uses, for vertex shaders
 export const HGT = `
 float hRaw(vec2 p){vec2 u=clamp(muv(p)*vec2(${HW}.,${HH}.)-.5,vec2(0.),vec2(${HW - 1}.001,${HH - 1}.001)-.003);ivec2 i=ivec2(u);vec2 f=u-vec2(i);float a=texelFetch(tF,i,0).r,b=texelFetch(tF,i+ivec2(1,0),0).r,c=texelFetch(tF,i+ivec2(0,1),0).r,d=texelFetch(tF,i+ivec2(1,1),0).r;return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
-float hgt(vec2 p){vec2 q=abs(p)-vec2(${BX.toFixed(1)},${BZ.toFixed(1)});float d=max(q.x,q.y);if(d<=0.)return hRaw(p);float h=hRaw(clamp(p,-vec2(${BX.toFixed(1)},${BZ.toFixed(1)}),vec2(${BX.toFixed(1)},${BZ.toFixed(1)})));return mix(h,1.+4.*sin(p.x*.0051+1.)*sin(p.y*.0043+2.),smoothstep(0.,90.,d));}
+float hgt(vec2 p){const vec2 C=vec2(0.,${CZ.toFixed(1)}),B=vec2(${BX.toFixed(1)},${BZ.toFixed(1)});vec2 q=abs(p-C)-B;float d=max(q.x,q.y);if(d<=0.)return hRaw(p);float h=hRaw(clamp(p,C-B,C+B));return mix(h,1.+4.*sin(p.x*.0051+1.)*sin(p.y*.0043+2.),smoothstep(0.,90.,d));}
 `;
 export const uni = s => { for (const k of ['tA', 'tB', 'tC', 'tH', 'tF', 'tN', 'tS', 'time', 'sun', 'wind', 'foc', 'wx', 'sc']) s.uniforms[k] = U[k]; s.uniforms.camP = U.cam; };

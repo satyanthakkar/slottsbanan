@@ -1,6 +1,6 @@
 import numpy as np,cv2,zlib,json
 from PIL import Image
-c=json.load(open('course.json'));X0,X1,Z0,Z1=c['b'];SX,SZ=2048,1506;q=(X1-X0)/SX
+c=json.load(open('course.json'));X0,X1,Z0,Z1=c['b'];SX,SZ=2048,1976;q=(X1-X0)/SX
 T=np.frombuffer(zlib.decompress(open('trees.zz','rb').read()),np.int16).reshape(-1,3);el=np.radians(15);az=np.radians(285);S=np.array([np.sin(az)*np.cos(el),np.sin(el),-np.cos(az)*np.cos(el)]);print('sun',S.round(4))
 HT=[13,14,15,4.6,17];RD=[6.2,4.2,5.6,2.4,3.0];kx,kz=-S[0]/S[1],-S[2]/S[1];sh=np.zeros((SZ,SX),np.float32)
 for a,b,k in T:

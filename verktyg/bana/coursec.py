@@ -2,7 +2,7 @@ import numpy as np,cv2,json,zlib,pickle
 from trace import *
 from scipy.sparse import coo_matrix,diags
 from scipy.sparse.linalg import spsolve
-X0,X1,Z0,Z1=-870.4,870.4,-640,640;SX,SZ=4096,3012;PXM=(X1-X0)/SX
+X0,X1,Z0,Z1=-870.4,870.4,-640,1040;SX,SZ=4096,3952;PXM=(X1-X0)/SX
 st=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((x-a)/(b-a),0,1))
 def spl(p,n=10):
     p=np.array(p);o=[]
@@ -92,12 +92,12 @@ rows.append(np.array([eq]));cols.append(np.array([0]));vals.append(np.array([1e-
 A=coo_matrix((np.concatenate(vals),(np.concatenate(rows),np.concatenate(cols))),shape=(eq,N+18)).tocsr();b=np.concatenate(bs)
 x=spsolve((A.T@A+diags(np.full(N+18,1e-9))).tocsc(),A.T@b);H8=x[:N].reshape(nz,nx);H8-=np.median(H8)
 print('height range',H8.min(),H8.max(),'profile rms',np.sqrt(np.mean((A@x-b)[:sum(1 for _ in rows[0])//5]**2)))
-HW,HH=1741,1281;XX,ZZ=np.meshgrid(X0+(np.arange(HW)+.5)*(X1-X0)/HW,Z0+(np.arange(HH)+.5)*(Z1-Z0)/HH)
+HW,HH=1741,1681;XX,ZZ=np.meshgrid(X0+(np.arange(HW)+.5)*(X1-X0)/HW,Z0+(np.arange(HH)+.5)*(Z1-Z0)/HH)
 h=cv2.remap(H8.astype(np.float32),((XX-X0)/GS).astype(np.float32),((ZZ-Z0)/GS).astype(np.float32),cv2.INTER_CUBIC);h=cv2.GaussianBlur(h,(0,0),7)
 dn=lambda a:cv2.resize(a.astype(np.float32),(HW,HH),interpolation=cv2.INTER_AREA)
 Fw,Gr,Bn,Te,Wa,Pa,As,Di,Fo,Fi=map(dn,(fw,gr,bun,tee,wat,pth,asph,ditch,forest,field))
 def ns(sc,seed,amp):
-    r=np.random.default_rng(seed).standard_normal((int(1280/sc)+3,int(1741/sc)+3)).astype(np.float32);return cv2.resize(r,(HW,HH),interpolation=cv2.INTER_CUBIC)*amp
+    r=np.random.default_rng(seed).standard_normal((int(1680/sc)+3,int(1741/sc)+3)).astype(np.float32);return cv2.resize(r,(HW,HH),interpolation=cv2.INTER_CUBIC)*amp
 u=ns(60,1,.32)+ns(26,2,.20)+ns(11,3,.06);u+=st(0,25,Fo)*(ns(45,8,.9)+ns(18,9,.4)+.5)
 sm=np.clip(1-st(-3,2,Gr)*.85-st(-4,1,Te)*.95-st(-2,0,Pa)*.5-st(-4,0,As)*.9-st(-6,0,Fi)*.7,0,1);h=h+u*sm
 WL={}
@@ -110,6 +110,7 @@ for k,i,t,p in tq:
     dd=np.full(h.shape,-99.,np.float32);x0,z0=int(t[0]-X0)-20,int(t[1]-Z0)-20;sl=np.s_[max(z0,0):z0+40,max(x0,0):x0+40]
     m=np.zeros(h.shape,np.uint8);cv2.fillPoly(m,[np.int32((np.array(p)-[X0,Z0])*16)],1,cv2.LINE_8,4);d=cv2.distanceTransform(m,cv2.DIST_L2,5)-cv2.distanceTransform(1-m,cv2.DIST_L2,5)
     lv=float(h[sl][d[sl]>-1].mean())+.22;w=st(-3.2,.3,d);h=h*(1-w)+lv*w
+BY,_=bays();m=np.full(h.shape,255,np.uint8);cv2.polylines(m,[np.int32((np.array(ARC)-[X0,Z0])*16)],False,0,1,cv2.LINE_8,4);d=cv2.distanceTransform(m,cv2.DIST_L2,5);lv=float(h[d<3].mean())+.35;w=1-st(5,15,d);h=h*(1-w)+lv*w;print('range',lv,h[int(900-Z0),int(40-X0)])
 PIN={}
 for k in GREEN:
     pin=np.array(px2w(k,[P[k][0]])[0]);PIN[k]=pin.tolist();c=np.mean(GREEN[k],0)
@@ -135,6 +136,8 @@ def far(x,z,d):
     return all((x-a)**2+(z-b)**2>=d*d for ii in(i-1,i,i+1) for jj in(j-1,j,j+1) for a,b in cell.get((ii,jj),()))
 def tr(x,z,k,s): TR.append((x,z,k,s));cell.setdefault((int(x//12),int(z//12)),[]).append((x,z))
 for x,z in OAK: tr(x,z,int(rng.choice([0,2,1])),rng.uniform(.7,1.05))
+for x,z in ALLE: tr(x,z,int(rng.choice([0,2,1,1])),rng.uniform(.6,.95))
+for x,z in ISL: tr(x,z,3,rng.uniform(.32,.55))
 for p,den in FOREST:
     p=np.float32(p);A_=cv2.contourArea(p);n=int(A_/28)
     for q in rng.uniform(p.min(0),p.max(0),(int(n*np.prod(p.max(0)-p.min(0))/A_),2)):
@@ -153,7 +156,8 @@ IDX=[7,15,17,11,3,13,9,5,1,14,4,12,2,10,18,16,8,6];PAR=[5,3,4,4,5,4,4,3,4,4,5,3,
 for k in range(1,19): holes.append(dict(n=k,par=PAR[k-1],i=IDX[k-1],len=RED[k],tee=np.round(TEE[k][0],2).tolist(),pin=np.round(PIN[k],2).tolist(),aim=np.round(AIM[k],1).tolist() if k in AIM else None,g=np.round(GREEN[k],1).tolist()))
 sun=np.array([-.445,.671,.593]);sun/=np.linalg.norm(sun)
 wl=[dict(l=round(WL[k],3),b=np.round([*np.min(p,0),*np.max(p,0)],1).tolist()) for k,p in WAT.items()]
-json.dump(dict(b=[X0,X1,Z0,Z1],hw=HW,hh=HH,hs=HS,mw=SX,mh=SZ,sun=sun.tolist(),holes=holes,water=wl,tees=[[q[0],q[1],*np.round(q[2],1).tolist()] for q in tq]),open('course.json','w'))
+TG=[[t[0],round(t[1],2),round(t[2],2)] for t in TGT]
+json.dump(dict(range=dict(bays=BY,tg=TG),b=[X0,X1,Z0,Z1],hw=HW,hh=HH,hs=HS,mw=SX,mh=SZ,sun=sun.tolist(),holes=holes,water=wl,tees=[[q[0],q[1],*np.round(q[2],1).tolist()] for q in tq]),open('course.json','w'))
 v=np.zeros((HH,HW,3),np.float32);v[:]=(60,130,120);v[Fi>0]=(60,120,110);v[Fo>0]=(30,70,40);v[Fw>0]=(50,170,80);v[Gr>0]=(90,230,140);v[Te>0]=(80,220,80);v[Bn>0]=(180,225,240);v[Wa>0]=(130,90,50);v[Pa>0]=(160,170,175);v[As>0]=(80,80,80)
 gy,gx_=np.gradient(h);v*=np.clip(1+(gx_*.6-gy*.5)[...,None]*4,.4,1.6)
 v=np.clip(v,0,255).astype(np.uint8)
