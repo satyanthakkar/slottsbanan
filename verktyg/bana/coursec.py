@@ -2,7 +2,7 @@ import numpy as np,cv2,json,zlib,pickle
 from trace import *
 from scipy.sparse import coo_matrix,diags
 from scipy.sparse.linalg import spsolve
-X0,X1,Z0,Z1=-870.4,870.4,-640,1040;SX,SZ=4096,3952;PXM=(X1-X0)/SX
+X0,X1,Z0,Z1=-870.4,1230.4,-640,1040;SX,SZ=4096,3276;PXM=(X1-X0)/SX
 st=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((x-a)/(b-a),0,1))
 def spl(p,n=10):
     p=np.array(p);o=[]
@@ -29,15 +29,30 @@ def lines(l):
         m=np.full((SZ,SX),255,np.uint8);cv2.polylines(m,[np.round(px(osp(p))*16).astype(np.int32)],False,0,1,cv2.LINE_8,4);o=np.maximum(o,w/2+.2-cv2.distanceTransform(m,cv2.DIST_L2,5)*PXM)
     return cv2.GaussianBlur(o,(0,0),2)
 fw=sdf([spl(p) for p in list(FW.values())+XFW],2);gr=sdf([spl(GREEN[k]) for k in GREEN]+[spl(p) for p in XGR],1.5)
-bk=[b for i,b in enumerate(pickle.load(open('bunk.pkl','rb')))]
+bk=[b for i,b in enumerate(pickle.load(open('bunk.pkl','rb'))) if not any(np.hypot(*(np.mean(b,0)-np.mean(q,0)))<15 for q in BKA)]+BKA
 circ=lambda x,z,a,b,r:[(x+a*np.cos(t)*np.cos(r)-b*np.sin(t)*np.sin(r),z+a*np.cos(t)*np.sin(r)+b*np.sin(t)*np.cos(r)) for t in np.linspace(0,6.28,20,endpoint=False)]
-bk+=[circ(584,157,8,6,.6),circ(619,184,14,6,-.8),circ(612,193,6,4,-.3),circ(405,409,8,5,-.9),circ(198,221,3.4,2.6,0),circ(-304,-64,5,9,.2)]
+bk+=[circ(198,221,3.4,2.6,0),circ(-304,-64,5,9,.2)]
 bun=sdf(bk,2.2)+.25
+TL={1:[327,376,433,463,502],2:[88,102,131,145,145],3:[264,300,339,393,397],4:[237,290,300,335,340],5:[362,453,459,476,482],6:[202,221,250,274,302],7:[254,295,345,387,392],8:[80,113,127,136,155],9:[254,281,305,351,400],10:[229,291,323,381,381],11:[352,391,421,454,506],12:[71,102,128,156,180],13:[303,330,360,392,444],14:[220,255,290,313,387],15:[242,282,333,345,350],16:[75,107,113,129,142],17:[268,313,362,367,389],18:[358,393,444,477,523],
+19:[271,312,326,374],20:[407,407,463,482],21:[259,308,318,336],22:[140,148,158,168],23:[432,436,505,543],24:[116,126,141,162],25:[311,311,359,377],26:[369,425,460,489],27:[240,340,350,427]}
+TC={};NEW={}
+for k in TEE:
+    pin=np.array(px2w(k,[P[k][0]])[0]);am=np.array(AIM[k]) if k in AIM else None;w0=np.array(px2w(k,[P[k][-1]])[0])
+    pl=lambda q:np.hypot(*(am-q))+np.hypot(*(pin-am)) if am is not None and np.hypot(*(am-q))>30 and np.hypot(*(q-pin))>np.hypot(*(am-pin)) else np.hypot(*(pin-q))
+    ph=[np.array(t,float) for t in TEE[k]];red=ph[0];way=sorted(ph+([w0] if min(np.hypot(*(w0-t)) for t in ph)>9 else []),key=pl);way=[t for t in way if pl(t)>=pl(red)-1e-6]
+    d=way[-1]-(am if am is not None and len(way)>1 else pin);d/=np.hypot(*d);way.append(way[-1]+d*80);dense_=np.array([a+(b-a)*u for a,b in zip(way[:-1],way[1:]) for u in np.linspace(0,1,120,endpoint=False)]);L=np.array([pl(q) for q in dense_]);out=[red.tolist()];NEW[k]=[]
+    for l in TL[k][1:]:
+        q=dense_[np.argmin(np.abs(L-l))];c=min(ph+NEW[k],key=lambda t:np.hypot(*(t-q)))
+        if np.hypot(*(c-q))<9: q=c
+        else: NEW[k].append(q)
+        out.append([float(q[0]),float(q[1])])
+    TC[k]=out;print(k,[round(float(pl(np.array(q))-l)) for q,l in zip(out,TL[k])],'new',len(NEW[k]))
+for k in TEE: TEE[k]=list(TEE[k])+[tuple(q) for q in NEW[k]]
 tq=[]
 for k in TEE:
     pin=np.mean(GREEN[k],0);a=np.array(AIM.get(k,pin))
     for i,t in enumerate(TEE[k]):
-        t=np.array(t,float);d=(a if np.hypot(*(a-t))>30 else pin)-t;d/=np.hypot(*d);n=np.array([-d[1],d[0]]);L,Wd=(5.2,4.2) if i<3 else (6.5,4.4);tq.append((k,i,t,[t+d*L*u+n*Wd*v for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]))
+        t=np.array(t,float);d=(a if np.hypot(*(a-t))>30 else pin)-t;d/=np.hypot(*d);n=np.array([-d[1],d[0]]);L,Wd=(5.2,4.2) if i<3 or i>=len(TEE[k])-len(NEW[k]) else (6.5,4.4);tq.append((k,i,t,[t+d*L*u+n*Wd*v for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]))
 tee=sdf([q[3] for q in tq]);wat=sdf([spl(p) for p in WAT.values()],1.5)
 pth=np.maximum(lines(PATH),sdf([spl(p) for p in WASTE],4));asph=lines([(7.4,ASPH)]);ditch=lines([(2.4,d) for d in DITCH]);field=sdf([np.array(p) for p in FIELD],4)
 forest=sdf([np.array(p) for p,_ in FOREST])
@@ -51,13 +66,13 @@ clear=np.maximum.reduce([fw+9,gr+11,tee+5,pth+1.6,wat+3.5,asph+5,cor,bun+5,field
 # ------------------------------------------------ heights from the printed elevation profiles
 prof={}
 for k in P:
-    I=cv2.imread(f'h{k}.png').astype(int)[436:532,86:393];g=(I[...,1]-I[...,2]>45)&(I[...,1]-I[...,0]>10)&(I[...,1]<175)
+    I=cv2.imread(f'h{k}.png' if k<19 else f'ang{k-18}.png').astype(int)[436:532,86:393];g=(I[...,1]-I[...,2]>45)&(I[...,1]-I[...,0]>10)&(I[...,1]<175)
     ys=[];xs=[]
     for x in range(307):
         y=np.nonzero(g[:,x])[0]
         if len(y): ys.append(y[:3].mean() if len(y)<12 else y[0]+1);xs.append(x)
     xs=np.array(xs,float);ys=np.array(ys);ys=np.interp(np.arange(307),xs,ys);ys=cv2.GaussianBlur(ys.astype(np.float32).reshape(1,-1),(0,0),3)[0];ys=ys[5:302];prof[k]=-(ys-ys[0])
-lab={1:6,2:3,3:-7,4:4,5:5,6:-2,7:-5,8:-5,9:-4,10:0,11:4,12:0,13:-2,14:-3,15:-7,16:0,17:-4,18:-7}
+lab={1:6,2:3,3:-7,4:4,5:5,6:-2,7:-5,8:-5,9:-4,10:0,11:4,12:0,13:-2,14:-3,15:-7,16:0,17:-4,18:-7,19:0,20:5,21:7,22:3,23:-8,24:0,25:-1,26:-10,27:-2}
 e=np.array([prof[k][-1] for k in P]);l=np.array([lab[k] for k in P]);s=(e@e)/(e@l);print('px/m',s,{k:round(prof[k][-1]/s,1) for k in P})
 GS=8;nx,nz=int((X1-X0)/GS)+2,int((Z1-Z0)/GS)+2;N=nx*nz
 r_,c_,v_,b_=[],[],[],[];eq=0
@@ -89,15 +104,15 @@ for nm,p in WAT.items():
     if len(ins)>1: ins=np.array(ins);bulk([ins[:-1],ins[1:]],[-1,1],1.2)
 rows+=r_;cols+=c_;vals+=v_;bs+=b_
 rows.append(np.array([eq]));cols.append(np.array([0]));vals.append(np.array([1e-3]));bs.append(np.array([0.]));eq+=1
-A=coo_matrix((np.concatenate(vals),(np.concatenate(rows),np.concatenate(cols))),shape=(eq,N+18)).tocsr();b=np.concatenate(bs)
-x=spsolve((A.T@A+diags(np.full(N+18,1e-9))).tocsc(),A.T@b);H8=x[:N].reshape(nz,nx);H8-=np.median(H8)
+A=coo_matrix((np.concatenate(vals),(np.concatenate(rows),np.concatenate(cols))),shape=(eq,N+27)).tocsr();b=np.concatenate(bs)
+x=spsolve((A.T@A+diags(np.full(N+27,1e-9))).tocsc(),A.T@b);H8=x[:N].reshape(nz,nx);H8-=np.median(H8)
 print('height range',H8.min(),H8.max(),'profile rms',np.sqrt(np.mean((A@x-b)[:sum(1 for _ in rows[0])//5]**2)))
-HW,HH=1741,1681;XX,ZZ=np.meshgrid(X0+(np.arange(HW)+.5)*(X1-X0)/HW,Z0+(np.arange(HH)+.5)*(Z1-Z0)/HH)
+HW,HH=2101,1681;XX,ZZ=np.meshgrid(X0+(np.arange(HW)+.5)*(X1-X0)/HW,Z0+(np.arange(HH)+.5)*(Z1-Z0)/HH)
 h=cv2.remap(H8.astype(np.float32),((XX-X0)/GS).astype(np.float32),((ZZ-Z0)/GS).astype(np.float32),cv2.INTER_CUBIC);h=cv2.GaussianBlur(h,(0,0),7)
 dn=lambda a:cv2.resize(a.astype(np.float32),(HW,HH),interpolation=cv2.INTER_AREA)
 Fw,Gr,Bn,Te,Wa,Pa,As,Di,Fo,Fi=map(dn,(fw,gr,bun,tee,wat,pth,asph,ditch,forest,field))
 def ns(sc,seed,amp):
-    r=np.random.default_rng(seed).standard_normal((int(1680/sc)+3,int(1741/sc)+3)).astype(np.float32);return cv2.resize(r,(HW,HH),interpolation=cv2.INTER_CUBIC)*amp
+    r=np.random.default_rng(seed).standard_normal((int(1680/sc)+3,int(2101/sc)+3)).astype(np.float32);return cv2.resize(r,(HW,HH),interpolation=cv2.INTER_CUBIC)*amp
 u=ns(60,1,.32)+ns(26,2,.20)+ns(11,3,.06);u+=st(0,25,Fo)*(ns(45,8,.9)+ns(18,9,.4)+.5)
 sm=np.clip(1-st(-3,2,Gr)*.85-st(-4,1,Te)*.95-st(-2,0,Pa)*.5-st(-4,0,As)*.9-st(-6,0,Fi)*.7,0,1);h=h+u*sm
 WL={}
@@ -150,14 +165,14 @@ for p,den in FOREST:
 for q in rng.uniform([X0+20,Z0+20],[X1-20,Z1-20],(9000,2)):
     if at(Fw,*q)<-14 and at(Gr,*q)<-16 and at(Te,*q)<-11 and at(Pa,*q)<-4 and at(As,*q)<-8 and at(Wa,*q)<-5 and at(Fi,*q)<-3 and at(COR,*q)<-6 and at(Bn,*q)<-6 and far(*q,12) and rng.random()<.13: tr(q[0],q[1],int(rng.choice([3,3,3,1,0])),rng.uniform(.5,.9)) if True else 0
 T_=np.array(TR);print('trees',len(TR),[int((T_[:,2]==k).sum()) for k in range(5)])
-tb=np.c_[np.round(T_[:,0]*30),np.round(T_[:,1]*30),T_[:,2]*1000+np.round(T_[:,3]*100)].astype(np.int16);open('trees.zz','wb').write(zlib.compress(tb.tobytes(),9))
+tb=np.c_[np.round(T_[:,0]*26),np.round(T_[:,1]*26),T_[:,2]*1000+np.round(T_[:,3]*100)].astype(np.int16);open('trees.zz','wb').write(zlib.compress(tb.tobytes(),9))
 holes=[]
-IDX=[7,15,17,11,3,13,9,5,1,14,4,12,2,10,18,16,8,6];PAR=[5,3,4,4,5,4,4,3,4,4,5,3,4,4,4,3,4,5]
-for k in range(1,19): holes.append(dict(n=k,par=PAR[k-1],i=IDX[k-1],len=RED[k],tee=np.round(TEE[k][0],2).tolist(),pin=np.round(PIN[k],2).tolist(),aim=np.round(AIM[k],1).tolist() if k in AIM else None,g=np.round(GREEN[k],1).tolist()))
+IDX=[7,15,17,11,3,13,9,5,1,14,4,12,2,10,18,16,8,6]+[11,5,9,17,1,15,3,13,7];PAR=[5,3,4,4,5,4,4,3,4,4,5,3,4,4,4,3,4,5]+[4,5,4,3,5,3,4,5,4]
+for k in range(1,28): holes.append(dict(n=k,par=PAR[k-1],i=IDX[k-1],len=RED[k],tee=np.round(TEE[k][0],2).tolist(),T=np.round(TC[k],2).tolist(),pin=np.round(PIN[k],2).tolist(),aim=np.round(AIM[k],1).tolist() if k in AIM else None,g=np.round(GREEN[k],1).tolist()))
 sun=np.array([-.445,.671,.593]);sun/=np.linalg.norm(sun)
 wl=[dict(l=round(WL[k],3),b=np.round([*np.min(p,0),*np.max(p,0)],1).tolist()) for k,p in WAT.items()]
 TG=[[t[0],round(t[1],2),round(t[2],2)] for t in TGT]
-json.dump(dict(range=dict(bays=BY,tg=TG),b=[X0,X1,Z0,Z1],hw=HW,hh=HH,hs=HS,mw=SX,mh=SZ,sun=sun.tolist(),holes=holes,water=wl,tees=[[q[0],q[1],*np.round(q[2],1).tolist()] for q in tq]),open('course.json','w'))
+json.dump(dict(range=dict(bays=BY,tg=TG),b=[X0,X1,Z0,Z1],hw=HW,hh=HH,hs=HS,mw=SX,mh=SZ,sun=sun.tolist(),holes=holes,water=wl,tees=[[k,i,round(q[0],1),round(q[1],1)] for k in TC for i,q in enumerate(TC[k])]),open('course.json','w'))
 v=np.zeros((HH,HW,3),np.float32);v[:]=(60,130,120);v[Fi>0]=(60,120,110);v[Fo>0]=(30,70,40);v[Fw>0]=(50,170,80);v[Gr>0]=(90,230,140);v[Te>0]=(80,220,80);v[Bn>0]=(180,225,240);v[Wa>0]=(130,90,50);v[Pa>0]=(160,170,175);v[As>0]=(80,80,80)
 gy,gx_=np.gradient(h);v*=np.clip(1+(gx_*.6-gy*.5)[...,None]*4,.4,1.6)
 v=np.clip(v,0,255).astype(np.uint8)

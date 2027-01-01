@@ -1,6 +1,6 @@
 # Slottsbanan
 
-Ett golfspel i webbläsaren: alla 18 hål på Slottsbanan i Haninge, från röd tee till koppen, i vädret du väljer. Kameran flyger till bollen, eller så kör du golfbilen dit själv.
+Ett golfspel i webbläsaren: Ängsbanan (9 hål) och Slottsbanan (18 hål) i Haninge, i vädret du väljer, på svenska eller engelska. Kameran flyger till bollen, eller så kör du golfbilen dit själv.
 
 **Spela:** https://satyanthakkar.github.io/slottsbanan/
 
@@ -21,6 +21,8 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `world.js` himmel, mark, gräs, vatten, träd, slottet
   - `props.js` flaggor, tees, hålskylt
   - `range.js` driving range: 42 utslagsplatser, mål och avståndsskyltar
+  - `hunt.js` teleskophåven och vattnet under ytan
+  - `lang.js` engelska texter
   - `cart.js` golfbilen
   - `weather.js` väder, himlar, regn, fåglar och änder
   - `golfer.js` golfaren, klubborna, sittställningen
@@ -53,3 +55,15 @@ Koden har [MIT-licens](LICENSE). Licensen gäller inte bandata i `build/` (kartl
 ## Driving range
 
 Rangens läge, form och längd (cirka 250 m) kommer från OpenStreetMap och antalet platser (42) från klubbens uppgifter. Målens lägen är avlästa ur flygfoto. Målens utseende, taket, bollhuset och avståndsskyltarna är uppskattade.
+
+## Ängsbanan
+
+Greener, fairways, bunkrar och vatten är avritade från flygfoton och ligger inom fyra meter från scorekortets längder från röd tee. Övriga tees är placerade efter scorekortets längder.
+
+## Proffsläge
+
+Slås på under Inställningar: längre klubbor, valfri tee och formade slag (draw, fade, höjd, spinn). Klubblängderna är ungefärliga.
+
+## Bollhåv
+
+Nära vatten visas knappen Bollhåv. Koppen rymmer en boll i taget och måste vridas mot bollen. Livet under ytan är påhittat.

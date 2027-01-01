@@ -1,10 +1,10 @@
 import numpy as np,cv2,zlib,json
 from PIL import Image
-c=json.load(open('course.json'));X0,X1,Z0,Z1=c['b'];SX,SZ=2048,1976;q=(X1-X0)/SX
+c=json.load(open('course.json'));X0,X1,Z0,Z1=c['b'];SX,SZ=2048,1638;q=(X1-X0)/SX
 T=np.frombuffer(zlib.decompress(open('trees.zz','rb').read()),np.int16).reshape(-1,3);el=np.radians(15);az=np.radians(285);S=np.array([np.sin(az)*np.cos(el),np.sin(el),-np.cos(az)*np.cos(el)]);print('sun',S.round(4))
 HT=[13,14,15,4.6,17];RD=[6.2,4.2,5.6,2.4,3.0];kx,kz=-S[0]/S[1],-S[2]/S[1];sh=np.zeros((SZ,SX),np.float32)
 for a,b,k in T:
-    x,z=a/30,b/30;s=(k%1000)/100;k=k//1000;H,r0=HT[k]*s,RD[k]*s
+    x,z=a/26,b/26;s=(k%1000)/100;k=k//1000;H,r0=HT[k]*s,RD[k]*s
     m=sh;n=12
     for f in np.linspace(.04,.97,n):
         r=max(.35,(r0*(1-abs(f-.58)*1.15) if k!=4 else r0*(1.3-f)) if f>.24 else .35)
