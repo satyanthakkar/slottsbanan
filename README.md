@@ -44,3 +44,7 @@ Banguidens flygbilder ingår inte, eftersom de är upphovsrättsskyddade. De beh
 - Banan avritad från Golf i Sveriges banguide, flygfoto och höjddata © Lantmäteriet
 - Aktuellt väder från [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), hämtas bara om spelaren väljer det
 - three.js och ez-tree (MIT), MakeHuman (CC0), rörelsedata från CMU Motion Capture Database
+
+## Licens
+
+Koden har [MIT-licens](LICENSE). Licensen gäller inte bandata i `build/` (kartlager, höjder, träd och `course.json`) eller spåren i `verktyg/bana/trace.py`, som bygger på källorna ovan och följer deras villkor. Bibliotekens licenser finns i [TREDJEPART.md](TREDJEPART.md).
