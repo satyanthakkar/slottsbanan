@@ -23,6 +23,7 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `range.js` driving range: 42 utslagsplatser, mål och avståndsskyltar
   - `hunt.js` teleskophåven och vattnet under ytan
   - `life.js` andra spelare, djur och bilar
+  - `bar.js` minibaren i golfbilen
   - `lang.js` engelska texter
   - `cart.js` golfbilen
   - `weather.js` väder, himlar, regn, fåglar och änder
@@ -72,3 +73,7 @@ Nära vatten visas knappen Bollhåv. Koppen rymmer en boll i taget och måste vr
 ## Liv på banan
 
 Andra spelare, greenkeeper, djur, parkerade och passerande bilar är påhittade och kan stängas av under Inställningar. Parkeringarna och vägen ligger där kartan visar.
+
+## Minibar och åska
+
+Välj Kör golfbil under Inställningar. När bilen står still visas knappen Minibar med alkoholfri dryck och mat. Vädret Åska ger skyfall, blixtar och dunder som kommer efter ljudets gångtid.

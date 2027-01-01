@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // electric two-seater, nose towards -z, origin on the ground between the wheels
 export function makeCart(scene) {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); scene.add(g); const P = o => new THREE.MeshPhysicalMaterial(o);
+  let shield; const g = new THREE.Group(), body = new THREE.Group(); g.add(body); scene.add(g); const P = o => new THREE.MeshPhysicalMaterial(o);
   const white = P({ color: 0xe9e7df, roughness: .28, clearcoat: 1, clearcoatRoughness: .06 }), dark = P({ color: 0x17191b, roughness: .7 }), black = P({ color: 0x0b0c0d, roughness: .85 }), seat = P({ color: 0x4d4034, roughness: .62, clearcoat: .15 }), al = P({ color: 0xc4c8cc, metalness: 1, roughness: .28 }), glass = P({ color: 0xdfeaec, roughness: .03, transparent: true, opacity: .16, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), lamp = P({ color: 0xffffff, emissive: 0xfff3da, emissiveIntensity: .7, roughness: .1, clearcoat: 1 }), red = P({ color: 0x8d1512, emissive: 0x5a0a08, emissiveIntensity: .5, roughness: .25, clearcoat: 1 });
   const add = (geo, m, x = 0, y = 0, z = 0, p = body, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.castShadow = m !== glass; q.receiveShadow = true; p.add(q); return q; };
   const rb = (w, h, d, r, m, x, y, z, p, rx) => add(new RoundedBoxGeometry(w, h, d, 5, r), m, x, y, z, p, rx);
@@ -24,7 +24,7 @@ export function makeCart(scene) {
   // roof on four posts, windscreen
   const post = (a, b) => add(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, .016, 12), al); for (const s of [-1, 1]) { post(V(s * .50, .82, -.64), V(s * .52, 1.83, -.36)); post(V(s * .50, .62, .72), V(s * .52, 1.83, .60)); }
   { const r = new RoundedBoxGeometry(1.20, .07, 1.62, 6, .032), p = r.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .6, z = p.getZ(i) / .81; p.setY(i, p.getY(i) + .035 * (1 - x * x) * (1 - .4 * z * z)); } r.computeVertexNormals(); add(r, white, 0, 1.86, .10); }
-  { const w = add(new THREE.PlaneGeometry(.96, .98), glass, 0, 1.33, -.505, body, .27); w.castShadow = false; w.renderOrder = 3; }
+  { const w = shield = add(new THREE.PlaneGeometry(.96, .98), glass, 0, 1.33, -.505, body, .27); w.castShadow = false; w.renderOrder = 3; }
   // lamps and bumpers
   for (const s of [-1, 1]) { const l = add(new THREE.SphereGeometry(.07, 28, 18), lamp, s * .36, .66, -1.075); l.scale.set(1.25, .62, .42); rb(.12, .05, .03, .012, red, s * .42, .50, 1.125); } rb(.92, .07, .07, .03, dark, 0, .37, -1.17); rb(.96, .07, .07, .03, dark, 0, .37, 1.13);
   // bag rack with a bag
@@ -37,7 +37,7 @@ export function makeCart(scene) {
   // contact shade under the car
   { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.62)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = .03; s.renderOrder = 1; g.add(s); }
   const driver = new THREE.Group(); driver.position.set(-.262, -.085, .33); driver.rotation.y = Math.PI; body.add(driver);
-  const api = { g, body, driver, x: 0, z: 0, yaw: 0, v: 0, steer: 0, msg: '' }, q = new THREE.Quaternion(), qy = new THREE.Quaternion(), n = V(0, 1, 0), bn = V(0, 1, 0), Y = V(0, 1, 0); let bob = 0, bv = 0;
+  const api = { g, body, driver, glass: shield, x: 0, z: 0, yaw: 0, v: 0, steer: 0, msg: '' }, q = new THREE.Quaternion(), qy = new THREE.Quaternion(), n = V(0, 1, 0), bn = V(0, 1, 0), Y = V(0, 1, 0); let bob = 0, bv = 0;
   // yaw 0 looks along -z, positive yaw turns right (same sense as the aim angle)
   const wp = (a, b) => { const c = Math.cos(api.yaw), s = Math.sin(api.yaw); return [api.x + a * c - b * s, api.z + a * s + b * c]; };
   api.seat = (dt = 0) => { const h = W.map(w => height(...wp(w.x, w.z))), y = (h[0] + h[1] + h[2] + h[3]) / 4, pitch = ((h[2] + h[3]) - (h[0] + h[1])) / 2 / 1.65, roll = ((h[1] + h[3]) - (h[0] + h[2])) / 2 / 1.0; n.set(-roll, 1, -pitch).normalize(); bn.lerp(n, dt ? 1 - Math.exp(-dt * 14) : 1).normalize(); q.setFromUnitVectors(Y, bn); g.position.set(api.x, y, api.z);
