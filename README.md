@@ -18,7 +18,8 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
 - `src/` – spelet (three.js/WebGL)
   - `main.js` spelflöde, kameror, scorekort, bilkörning, karta
   - `core.js` höjddata, kartlager, underlag
-  - `world.js` himmel, mark, gräs, vatten, träd, slottet
+  - `world.js` himmel, mark, gräs, vatten, träd
+  - `site.js` Årsta slott, flyglar, trädgård och ekonomigård
   - `props.js` flaggor, tees, hålskylt
   - `range.js` driving range: 42 utslagsplatser, mål och avståndsskyltar
   - `hunt.js` teleskophåven och vattnet under ytan
@@ -68,7 +69,7 @@ Slås på under Inställningar: längre klubbor, valfri tee och formade slag (dr
 
 ## Greener och puttning
 
-Greenernas stora lutning kommer från banguidens höjdprofiler. De små kullarna och nivåerna är påhittade (samma varje gång), eftersom uppmätta greenkartor saknas. Puttning har tre lägen: Lätt siktar åt dig, Normal visar lutningen med prickar, Svår visar bara siktet.
+Greenernas stora lutning kommer från banguidens höjdprofiler. De små kullarna och nivåerna är påhittade (samma varje gång), eftersom uppmätta greenkartor saknas. Puttning har tre lägen: Lätt siktar åt dig, Normal visar lutningen med högst tre pilar, Svår visar bara siktet.
 
 ## Bollhåv
 
@@ -81,3 +82,13 @@ Andra spelare, greenkeeper, djur, parkerade och passerande bilar är påhittade 
 ## Minibar och åska
 
 Välj Kör golfbil under Inställningar. När bilen står still visas knappen Minibar med alkoholfri dryck och mat. Vädret Åska ger skyfall, blixtar och dunder som kommer efter ljudets gångtid.
+
+## Åk golfbil, slottet, korthålsbanan och puttinggreenen
+
+Åk golfbil på startsidan låter dig köra fritt på golfklubbens område, men inte på greener, i vatten eller utanför klubben. Andra spelares vagnar väntar bredvid greenen.
+
+Slottet, flyglarna, trädgården och ekonomigården är modellerade efter foton på Wikimedia Commons och Haninge kommuns landskaps- och bebyggelseanalys (2020). Inga foton ingår i spelet och måtten är uppskattade.
+
+Korthålsbanan har nio hål (653 m). Klubbens egen korthålsbana finns omnämnd men jag hittade ingen karta, så läget och hålen är ritade för spelet. Puttinggreenen är klubbens övningsgreen vid slottet med nio påhittade puttar.
+
+`verktyg/bana/site.py` arbetar in allt detta i kartfilerna. Den läser resultatet från `coursec.py` och `evening.py` i mappen `presite/`.
