@@ -9,7 +9,7 @@ const COM = `uniform float time,sunA,silt;uniform vec3 top,deep,lit;
 float caus(vec2 w){vec2 p=mod(w*5.2,6.28318)-250.,i=p;float c=1.,T=time*.55+23.;for(int n=0;n<4;n++){float t=T*(1.-3.5/float(n+1));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005)));}c=1.17-pow(c*.25,1.4);return min(pow(abs(c),8.),3.);}
 vec3 wcol(vec3 d){vec3 c=mix(deep,top,smoothstep(-.75,.42,d.y))*lit;return mix(c,vec3(.115,.098,.056)*lit,silt*.75);}
 vec3 uwc(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);c*=exp(-l*vec3(.26,.10,.22));return mix(wcol(d/max(l,.001)),c,exp(-pow(l*(.34+silt*.75),1.5)));}`;
-const link = s => { for (const k in K) s.uniforms[k] = K[k]; };
+const dark = { tL: U.tL, uL: { value: 0 }, hp: { value: new THREE.Vector4() }, hd: U.hd }, link = s => { for (const k in K) s.uniforms[k] = K[k]; if (s.uniforms) Object.assign(s.uniforms, dark); };
 // gives any standard material caustics, absorption and haze; o.sway = waterweed, o.band = stripe on a ball, o.fish = swimming
 function uw(m, o = {}) {
   m.onBeforeCompile = s => { link(s); s.uniforms.band = { value: new THREE.Color(o.band ?? 0) }; s.uniforms.mudA = { value: o.mud ?? .5 };

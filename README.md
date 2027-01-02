@@ -28,6 +28,7 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `lang.js` engelska texter
   - `cart.js` golfbilen
   - `weather.js` väder, tid på dygnet, himlar, regn, fåglar och änder
+  - `quality.js` väljer grafiknivå efter enhet och bildfrekvens
   - `lamps.js` lyktor, strålkastare och annat ljus på kvällen och natten
   - `drone.js` drönaren och dess kameror
   - `golfer.js` golfaren, klubborna, sittställningen
@@ -84,6 +85,10 @@ Andra spelare, greenkeeper, djur, parkerade och passerande bilar är påhittade 
 ## Minibar och åska
 
 Välj Kör golfbil under Inställningar. När bilen står still visas knappen Minibar med alkoholfri dryck och mat. Vädret Åska ger skyfall, blixtar och dunder som kommer efter ljudets gångtid.
+
+## Grafik efter enhet
+
+Spelet väljer själv mellan Låg, Mellan, Hög och Max. Telefoner är inställda för iPhone 13 och nyare, datorer får mer, och äldre enheter får mindre. Sedan mäter spelet bildfrekvensen och höjer eller sänker skärpan. Under Inställningar går det att välja nivå själv. All grafikkod kompileras medan laddningsraden går, så att inget läge hackar första gången det öppnas. `test/tryck.py` trycker på alla knappar i alla lägen på fem skärmstorlekar, och `test/gq.py` provar grafikvalet.
 
 ## Tid på dygnet och drönare
 
