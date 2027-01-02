@@ -64,7 +64,11 @@ Greener, fairways, bunkrar och vatten är avritade från flygfoton och ligger in
 
 ## Proffsläge
 
-Slås på under Inställningar: längre klubbor, valfri tee och formade slag (draw, fade, höjd, spinn). Klubblängderna är ungefärliga.
+Slås på under Inställningar: längre klubbor, valfri tee och formade slag (draw, fade, höjd, spinn). Klubblängderna är ungefärliga. Landningen räknas med spinn och vinkel: en stinger rullar långt, en wedge med backspinn drar tillbaka. `test/slag/` mäter alla slag på plan mark (lägg `src/physics.js` i mappen och bygg `t.js` med esbuild).
+
+## Greener och puttning
+
+Greenernas stora lutning kommer från banguidens höjdprofiler. De små kullarna och nivåerna är påhittade (samma varje gång), eftersom uppmätta greenkartor saknas. Puttning har tre lägen: Lätt siktar åt dig, Normal visar lutningen med prickar, Svår visar bara siktet.
 
 ## Bollhåv
 
