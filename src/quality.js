@@ -19,12 +19,12 @@ export function makeQuality({ gpu, store, apply }) {
       good = 0; if (!calm && m < 30) return;
       if (try_ && try_.up) { q.pr = try_.pr; q.lvl = try_.l; try_ = null; lock = 1; go(); return; }
       // a phone in low power mode holds 30 pictures a second whatever we draw: then give the sharpness back
-      if (try_ && try_.n >= 2 && m > 31 && m < 35.5 && m > try_.m * .93) { q.pr = try_.pr; q.lvl = try_.l; cap = lock = 1; try_ = null; go(); return; }
+      if (try_ && try_.n >= 2 && m > 31 && m < 35.5 && m > try_.m * .93) { q.pr = try_.pr; q.lvl = try_.l; cap = 1; try_ = null; go(); return; }
       try_ = try_ ? { ...try_, n: try_.n + 1 } : { pr: q.pr, l: q.lvl, m, n: 1 };
       if (q.pr > lo * 1.01) q.pr = Math.max(lo, q.pr * .85); else if (auto && q.lvl > 0) { q.lvl--; q.pr = Math.min(q.pr, top(q.lvl)); } else return; go(); return;
     }
-    if (try_ && !try_.up) { try_ = null; lock = 1; } if (++good > 3 && try_) try_ = null;
-    if (auto && !lock && calm && good >= 5 && m < Math.max(17.8, ref * 1.1)) { const t = top(q.lvl); if (q.pr < t * .99) { try_ = { up: 1, pr: q.pr, l: q.lvl }; q.pr = Math.min(t, q.pr * 1.15); go(); } else if (q.lvl < (mobile ? 2 : 3) && top(q.lvl + 1) >= q.pr) { try_ = { up: 1, pr: q.pr, l: q.lvl }; q.lvl++; go(); } }
+    if (try_ && !try_.up) { try_ = null; if (!cap) lock = 1; } if (++good > 3 && try_) try_ = null;
+    if (auto && !lock && calm && good >= (cap ? 2 : 5) && m < (cap ? 36 : Math.max(17.8, ref * 1.1))) { const t = top(q.lvl); if (q.pr < t * .99) { try_ = { up: 1, pr: q.pr, l: q.lvl }; q.pr = Math.min(t, q.pr * 1.15); go(); } else if (q.lvl < (mobile ? 2 : 3) && top(q.lvl + 1) >= q.pr) { try_ = { up: 1, pr: q.pr, l: q.lvl }; q.lvl++; go(); } }
   };
   if (LQ) { q.choose = s => { q.set = s; q.lvl = 1; q.pr = 1; q.v = LV[1]; apply(q); }; q.frame = () => { }; } return q;
 }
