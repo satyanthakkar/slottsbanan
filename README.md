@@ -27,7 +27,9 @@ Resultatet är en enda fil, `index.html`, som fungerar utan nät. Det är den fi
   - `bar.js` minibaren i golfbilen
   - `lang.js` engelska texter
   - `cart.js` golfbilen
-  - `weather.js` väder, himlar, regn, fåglar och änder
+  - `weather.js` väder, tid på dygnet, himlar, regn, fåglar och änder
+  - `lamps.js` lyktor, strålkastare och annat ljus på kvällen och natten
+  - `drone.js` drönaren och dess kameror
   - `golfer.js` golfaren, klubborna, sittställningen
   - `physics.js` klubbor, bollflykt, rull, puttning, caddie
   - `audio.js` ljud, `presets.js` trädformer, `index.html` gränssnitt
@@ -82,6 +84,12 @@ Andra spelare, greenkeeper, djur, parkerade och passerande bilar är påhittade 
 ## Minibar och åska
 
 Välj Kör golfbil under Inställningar. När bilen står still visas knappen Minibar med alkoholfri dryck och mat. Vädret Åska ger skyfall, blixtar och dunder som kommer efter ljudets gångtid.
+
+## Tid på dygnet och drönare
+
+Under Inställningar väljer du morgon, dag, kväll, natt eller Följ klockan, som räknar ut solens läge i Haninge. Det går att kombinera med alla väder. På natten lyser slottet, lyktorna längs alléerna, parkeringen, uteserveringen, driving rangen, puttinggreenen, teerna och flaggorna. Golfbilen och drönaren har strålkastare. Lampornas placering är påhittad, inte uppmätt. Ljuset ligger i en färdigräknad karta (`lampMap` i `core.js`), så det kostar lika mycket oavsett antal lampor.
+
+Flyg drönare på startsidan ger fem kameror: framåt, bakom drönaren, rakt ned, kretsa runt och en filmtur. Vänster spak styr höjd och sväng, höger spak framåt och åt sidan. Dra på bilden för att vinkla kameran och nyp för att zooma. På dator: W A S D och piltangenterna, C byter kamera, R och F vinklar. Högsta höjd är 120 meter.
 
 ## Åk golfbil, slottet, korthålsbanan och puttinggreenen
 

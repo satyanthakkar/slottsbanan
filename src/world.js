@@ -9,10 +9,19 @@ export { skyUrl };
 export const HAZE = new THREE.Color(.50, .60, .74);
 const Q = LQ ? .25 : mobile ? .36 : 1;
 // ---------------------------------------------------------------- sky
-const skyFrag = `varying vec3 vD;uniform sampler2D t;uniform float g,ro,sk;uniform vec4 ms;const float PI=3.14159265;
-vec3 skyc(vec3 d){float el=asin(clamp(d.y,-1.,1.))*180./PI;float v=clamp((90.-el)/96.,0.,.996);float u=atan(d.x,-d.z)/(2.*PI)+.5+ro;vec3 c=pow(texture2D(t,vec2(u,v)).rgb,vec3(2.2));c=c/max(vec3(.02),1.-.35*c)*sk;float m=ms.w*mix(1.,smoothstep(.75,0.,d.y),.55);if(ms.w>.9)m=mix(.80,1.,smoothstep(.6,0.,d.y));else m*=smoothstep(.45,0.,d.y);return mix(c,ms.rgb,clamp(m,0.,1.));}
-void main(){vec3 d=normalize(vD);vec3 c=skyc(d);if(g>.5&&d.y<0.)c=mix(c,vec3(.10,.13,.045),smoothstep(0.,-.12,d.y));gl_FragColor=vec4(c,1.);}`;
-export const skyMat = (t, g) => new THREE.ShaderMaterial({ uniforms: { t: { value: t }, g: { value: g }, ro: { value: .6033 }, sk: { value: 1 }, ms: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, toneMapped: false });
+const skyFrag = `varying vec3 vD;uniform sampler2D t;uniform float g,ro,sk,nt,time;uniform vec3 tn,sun;uniform vec4 ms;const float PI=3.14159265;
+float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+vec3 nightc(vec3 d,vec3 day){float l=dot(day,vec3(.3,.5,.2)),bl=(day.b-day.r)/max(day.b,.05),cl=smoothstep(.42,.10,bl)*step(nt,1.5)+step(1.5,nt);float md=dot(d,normalize(sun)),y=max(d.y,0.);
+ vec3 c=mix(vec3(.030,.042,.078),vec3(.0055,.010,.028),pow(smoothstep(0.,.9,y),.55));c+=vec3(.05,.03,.012)*exp(-y*16.)*smoothstep(.2,-.9,d.z);
+ vec3 q=d*190.,i=floor(q),f=fract(q)-.5;float s=h3(i);vec3 of=vec3(h3(i+7.),h3(i+13.),h3(i+29.))-.5;float br=pow(h3(i+41.),9.)*5.+.22;float st=step(.985,s)*smoothstep(.22,.0,length(f-of*.5))*br*(.8+.2*sin(time*(2.+s*3.)+s*900.))*smoothstep(.02,.2,y);
+ c+=st*mix(vec3(1.,.86,.70),vec3(.74,.86,1.),h3(i+3.))*(1.-cl);
+ c+=cl*min(l,1.2)*mix(vec3(.020,.026,.042),vec3(.11,.13,.17),pow(max(md,0.),14.))*(nt>1.5?.55:1.);
+ if(nt<1.5){vec3 mz=normalize(sun),mx=normalize(cross(vec3(0.,1.,0.),mz)),my=cross(mz,mx);vec2 m=vec2(dot(d,mx),dot(d,my))/.0155;float r=length(m);float pat=.72+.28*smoothstep(.35,.75,.5+.5*sin(m.x*3.1+1.3)*sin(m.y*2.7+.6)+.25*sin(m.x*7.+m.y*5.));
+ c=mix(c,vec3(1.,.97,.90)*3.1*pat,step(0.,md)*smoothstep(1.,.93,r));c+=vec3(.55,.66,.85)*(.16*exp(-max(r-1.,0.)*.55)+.05*pow(max(md,0.),60.))*step(0.,md)*smoothstep(.9,1.1,r);}
+ return c;}
+vec3 skyc(vec3 d){float el=asin(clamp(d.y,-1.,1.))*180./PI;float v=clamp((90.-el)/96.,0.,.996);float u=atan(d.x,-d.z)/(2.*PI)+.5+ro;vec3 c=pow(texture2D(t,vec2(u,v)).rgb,vec3(2.2));if(nt>.5)c=nightc(d,c);c=c/max(vec3(.02),1.-.35*c)*sk*tn;float m=ms.w*mix(1.,smoothstep(.75,0.,d.y),.55);if(ms.w>.9)m=mix(.80,1.,smoothstep(.6,0.,d.y));else m*=smoothstep(.45,0.,d.y);return mix(c,ms.rgb,clamp(m,0.,1.));}
+void main(){vec3 d=normalize(vD);vec3 c=skyc(d);if(g>.5&&d.y<0.)c=mix(c,vec3(.10,.13,.045)*(nt>.5?.06:1.),smoothstep(0.,-.12,d.y));gl_FragColor=vec4(c,1.);}`;
+export const skyMat = (t, g) => new THREE.ShaderMaterial({ uniforms: { t: { value: t }, g: { value: g }, ro: { value: .6033 }, sk: { value: 1 }, nt: { value: 0 }, tn: { value: new THREE.Vector3(1, 1, 1) }, time: U.time, sun: U.sun, ms: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, toneMapped: false });
 export async function makeSky(scene, renderer) {
   const max = Math.min(renderer.capabilities.maxTextureSize, mobile || LQ ? 4096 : 8192), img = await loadImg(skyUrl); let src = img;
   if (img.width > max) { const c = document.createElement('canvas'); c.width = max; c.height = img.height * max / img.width | 0; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c; }
@@ -134,7 +143,7 @@ void main(){vec2 p=vW.xz;float d=length(cameraPosition-vW);float e=.06+d*.004;fl
  if(splash.z>=0.){float r=length(p-splash.xy),q=splash.z;float env=exp(-q*.9)*smoothstep(q*3.2+.6,q*3.2-.3,r)*exp(-r*.10);g+=normalize(p-splash.xy+1e-3)*cos(r*7.-q*20.)*env*.32;}
  if(wx.w>0.&&d<60.){for(int k=0;k<2;k++){vec2 o=vec2(float(k)*.37,float(k)*.61);vec2 q=p*(2.2+float(k))+o*9.;vec2 ce=floor(q);float hs=fract(sin(dot(ce,vec2(12.99,78.23)))*43758.5);float ph=fract(time*1.25+hs);float n=floor(time*1.25+hs);vec2 of=fract(sin(vec2(dot(ce,vec2(41.,17.))+n*3.1,dot(ce,vec2(23.,71.))+n*5.7))*9341.7)*.6+.2;vec2 dl=q-ce-of;float r=length(dl);float ri=sin((r-ph*.42)*48.)*smoothstep(.09,0.,abs(r-ph*.42))*(1.-ph);g+=dl/max(r,.01)*ri*.55*smoothstep(60.,15.,d);}}
  vec3 N=normalize(vec3(-g.x,1.,-g.y));vec3 V=normalize(cameraPosition-vW);vec4 u=vU;u.xy+=N.xz*u.w*(.42*smoothstep(0.,14.,d)+.05);vec3 R=texture2DProj(tDiffuse,u).rgb;
- float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);F=mix(F,1.,.06);vec3 deep=mix(vec3(.050,.055,.024),vec3(.014,.026,.018),smoothstep(0.,4.,sd));vec3 c=mix(deep,R,clamp(F*1.12,0.,1.));
+ float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);F=mix(F,1.,.06);vec3 deep=mix(vec3(.050,.055,.024),vec3(.014,.026,.018),smoothstep(0.,4.,sd))*min(1.,haze.b*2.2);vec3 c=mix(deep,R,clamp(F*1.12,0.,1.));
  vec3 H=normalize(V+sun);float s=pow(max(dot(N,H),0.),900.)*14.+pow(max(dot(N,H),0.),120.)*.25;c+=sc*s*wx.z*wx.z;c=mix(haze*.9,c,exp(-d*.0007));gl_FragColor=vec4(c,1.);}` };
   const m = new Reflector(shape, { textureWidth: w, textureHeight: w, clipBias: .003, multisample: mobile ? 0 : 2, shader: sh }); m.rotation.x = -Math.PI / 2; 
   m.getRenderTarget().texture.type = THREE.HalfFloatType; const orig = m.onBeforeRender; m.onBeforeRender = function (r, s, c) { if (this.userData.skip) return; hide.forEach(g => g.visible = false); orig.call(this, r, s, c); hide.forEach(g => g.visible = true); };

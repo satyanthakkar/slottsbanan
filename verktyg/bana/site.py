@@ -103,7 +103,7 @@ HT=[13,14,15,4.6,17];RD=[6.2,4.2,5.6,2.4,3.0]
 def sun_(el,az): el,az=np.radians(el),np.radians(az);return np.array([np.sin(az)*np.cos(el),np.sin(el),-np.cos(az)*np.cos(el)])
 pol=[P(s*x_,v_) for s in(-1,1) for x_ in(17.2,) for v_ in np.arange(52,117,5)]+[P(u_,v_) for u_ in(60,66) for v_ in np.arange(20,110,6.5)]
 site['pol']=[[round(a_,2),round(b_,2)] for a_,b_ in pol]
-for fn,S in(('shadow',np.array(c['sun'])),('shadowE',sun_(15,285))):
+for fn,S in(('shadow',np.array(c['sun'])),('shadowE',sun_(15,285)),('shadowM',sun_(15,78))):
     im=np.array(Image.open(f'presite/{fn}.webp').convert('L')).astype(np.float32)/255;h_,w_=im.shape;xx,zz=grid(w_,h_);q=(X1-X0)/w_;c_=np.clip((-clear(xx,zz)+1)/2,0,1).astype(np.float32);far_=np.clip((-rect(xx,zz,-40,60,-25,150))/3,0,1);im=im*(1-c_)+c_*.945
     sh=np.zeros_like(im);kx,kz=-S[0]/S[1],-S[2]/S[1];K=4;pt=lambda a_,b_:(int(((a_-X0)/q-.5)*256),int(((b_-Z0)/q-.5)*256))
     for o in B:

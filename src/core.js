@@ -40,7 +40,24 @@ export function lie(x, z) {
 }
 export const sdf = { fw: (x, z) => samp(mA, x, z, 0, 12), wat: (x, z) => samp(mB, x, z, 0, 12), tee: (x, z) => samp(mB, x, z, 1, 12), path: (x, z) => samp(mB, x, z, 2, 6), gr: (x, z) => samp(mA, x, z, 1, 12), bk: (x, z) => samp(mA, x, z, 2, 6), forest: (x, z) => samp(mC, x, z, 1, 24) };
 export const waterLevel = (x, z) => { let l = -99, bd = 12; for (const p of course.water) { const d = Math.hypot(Math.max(p.b[0] - x, 0, x - p.b[2]), Math.max(p.b[1] - z, 0, z - p.b[3])); if (d < bd) { bd = d; l = p.l; } } return l; };
-export const U = { time: { value: 0 }, sun: { value: SUN }, wind: { value: new THREE.Vector2(1, 0) }, cam: { value: new THREE.Vector3() }, foc: { value: new THREE.Vector2(0, 0) }, wx: { value: new THREE.Vector4(1, 0, 1, 0) }, sc: { value: new THREE.Color(1, .925, .8) } };
+export const U = { time: { value: 0 }, sun: { value: SUN }, wind: { value: new THREE.Vector2(1, 0) }, cam: { value: new THREE.Vector3() }, foc: { value: new THREE.Vector2(0, 0) }, wx: { value: new THREE.Vector4(1, 0, 1, 0) }, sc: { value: new THREE.Color(1, .925, .8) }, tL: { value: null }, uL: { value: 0 }, hp: { value: new THREE.Vector4(0, 0, 0, 0) }, hd: { value: new THREE.Vector4(0, 0, -1, .9) } };
+// Lamps. All lamp light is drawn once into a map seen from above (rgb = light, a = height of the ground), so a hundred lamps cost one texture read.
+// Walls catch it according to where the light comes from, and it fades with height. hp/hd is one moving spotlight (golf cart or drone).
+U.tL.value = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
+THREE.ShaderChunk.lights_pars_begin += `
+#ifdef STANDARD
+uniform sampler2D tL;uniform float uL;uniform vec4 hp,hd;
+vec3 lampAt(vec3 w,vec3 n){vec3 o=vec3(0.);if(uL>0.){vec2 u=vec2((w.x-(${X0.toFixed(1)}))/${(X1 - X0).toFixed(1)},(w.z-(${Z0.toFixed(1)}))/${(Z1 - Z0).toFixed(1)});vec4 c=texture2D(tL,u);vec3 l=c.rgb*c.rgb*8.;float s=max(l.r,l.g);if(s>.002){float e=.0011;vec2 g=vec2(texture2D(tL,u+vec2(e,0.)).r-texture2D(tL,u-vec2(e,0.)).r,texture2D(tL,u+vec2(0.,e*1.25)).r-texture2D(tL,u-vec2(0.,e*1.25)).r);g/=max(length(g),.02);float h=max(w.y-(c.a*32.-16.),0.),f=exp(-h/(2.2+s*3.2));float k=max(n.y,0.)*.85+max(-n.y,0.)*.12+length(n.xz)*clamp(.34+.66*dot(normalize(n.xz+1e-4),g),.06,1.);o=l*f*k*uL;}}
+if(hp.w>0.){vec3 q=w-hp.xyz;float r=length(q);q/=max(r,.01);float a=smoothstep(hd.w,mix(hd.w,1.,.6),dot(q,hd.xyz));if(a>0.)o+=vec3(1.,.95,.84)*hp.w*a*(.25+.75*max(dot(n,-q),0.))/(1.+r*r*.012);}return o;}
+#endif`;
+THREE.ShaderChunk.lights_fragment_end += `
+#ifdef STANDARD
+if(uL>0.||hp.w>0.){vec3 lw=cameraPosition-vViewPosition*mat3(viewMatrix);totalEmissiveRadiance+=lampAt(lw,normalize(normal*mat3(viewMatrix)))*diffuseColor.rgb;}
+#endif`;
+export const lampU = s => { for (const k of ['tL', 'uL', 'hp', 'hd']) s.uniforms[k] = U[k]; }; THREE.Material.prototype.onBeforeCompile = lampU;
+// list of { x, z, h = height of the lamp, i = strength, c = colour, w = widening } -> the lamp map
+export function lampMap(list) { const W = 1400, K = W / (X1 - X0), N = Math.round((Z1 - Z0) * K), a = new Float32Array(W * N * 3); for (const l of list) { const h = l.h, r = h * 7, x0 = Math.max(0, (l.x - r - X0) * K | 0), x1 = Math.min(W - 1, (l.x + r - X0) * K | 0), z0 = Math.max(0, (l.z - r - Z0) * K | 0), z1 = Math.min(N - 1, (l.z + r - Z0) * K | 0), c = l.c || [1, .72, .40]; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const d = Math.hypot((i + .5) / K + X0 - l.x, (j + .5) / K + Z0 - l.z), e = l.i * Math.pow(1 + d * d / h / h, -1.5) * sst(r, r * .6, d), k = (j * W + i) * 3; a[k] += e * c[0]; a[k + 1] += e * c[1]; a[k + 2] += e * c[2]; } }
+  const b = new Uint8Array(W * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) { const k = j * W + i; for (let c = 0; c < 3; c++) b[k * 4 + c] = Math.min(255, Math.sqrt(a[k * 3 + c] / 8) * 255); b[k * 4 + 3] = clamp((height((i + .5) / K + X0, (j + .5) / K + Z0) + 16) / 32, 0, 1) * 255; } const t = new THREE.DataTexture(b, W, N); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.tL.value = t; }
 export async function loadCore() {
   { const b = unzlibSync(heightZ), n = HW * HH, up = new Int32Array(HW); H = new Float32Array(n);
     for (let j = 0; j < HH; j++) { let a = 0; for (let i = 0; i < HW; i++) { const k = j * HW + i; a = (a + (b[k] | b[n + k] << 8)) << 16 >> 16; up[i] = (up[i] + a) << 16 >> 16; H[k] = up[i] / course.hs; } } }
@@ -78,4 +95,4 @@ export const HGT = `
 float hRaw(vec2 p){vec2 u=clamp(muv(p)*vec2(${HW}.,${HH}.)-.5,vec2(0.),vec2(${HW - 1}.001,${HH - 1}.001)-.003);ivec2 i=ivec2(u);vec2 f=u-vec2(i);float a=texelFetch(tF,i,0).r,b=texelFetch(tF,i+ivec2(1,0),0).r,c=texelFetch(tF,i+ivec2(0,1),0).r,d=texelFetch(tF,i+ivec2(1,1),0).r;return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 float hgt(vec2 p){const vec2 C=vec2(${CX.toFixed(1)},${CZ.toFixed(1)}),B=vec2(${BX.toFixed(1)},${BZ.toFixed(1)});vec2 q=abs(p-C)-B;float d=max(q.x,q.y);if(d<=0.)return hRaw(p);float h=hRaw(clamp(p,C-B,C+B));return mix(h,1.+4.*sin(p.x*.0051+1.)*sin(p.y*.0043+2.),smoothstep(0.,90.,d));}
 `;
-export const uni = s => { for (const k of ['tA', 'tB', 'tC', 'tH', 'tF', 'tN', 'tS', 'time', 'sun', 'wind', 'foc', 'wx', 'sc']) s.uniforms[k] = U[k]; s.uniforms.camP = U.cam; };
+export const uni = s => { for (const k of ['tA', 'tB', 'tC', 'tH', 'tF', 'tN', 'tS', 'time', 'sun', 'wind', 'foc', 'wx', 'sc']) s.uniforms[k] = U[k]; s.uniforms.camP = U.cam; lampU(s); };

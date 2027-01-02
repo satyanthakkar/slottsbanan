@@ -1,8 +1,8 @@
 import { THREE, U, SUN, GLSL, HGT, uni, tex, loadImg, mobile, LQ, course, height, rng, waterLevel, clamp } from './core.js';
 import { skyMat, HAZE, skyUrl } from './world.js';
 import { setWet } from './physics.js';
-import shE from '../build/shadowE.webp'; import kC from '../build/sky_clear.webp'; import kO from '../build/sky_over.webp'; import kE from '../build/sky_even.webp';
-const day = [...course.sun], eve = [-.933, .2588, -.25];
+import shE from '../build/shadowE.webp'; import shM from '../build/shadowM.webp'; import kC from '../build/sky_clear.webp'; import kO from '../build/sky_over.webp'; import kE from '../build/sky_even.webp';
+const day = [...course.sun], eve = [-.933, .2588, -.25], mor = [.9448, .2588, -.2008];
 // sun: light colour and strength. cl: moving cloud shadows. fx: how much leaves and grass glow against the light. wet: 0..1
 export const WX = {
   klart: { n: 'Klart', url: kC, sun: [1, .93, .82], si: 4.7, ei: .92, hz: [.50, .61, .77], fog: .00042, cl: .25, fx: 1, wet: 0, ex: 1, sky: 1, wind: [.3, 2.4] },
@@ -10,20 +10,31 @@ export const WX = {
   mulet: { n: 'Mulet', url: kO, sun: [.92, .96, 1], si: .55, ei: .98, hz: [.60, .64, .69], fog: .0011, cl: 0, fx: .22, wet: .12, ex: 1.18, sky: .88, wind: [1.5, 4.5] },
   regn: { n: 'Regn', url: kO, sun: [.88, .94, 1], si: .25, ei: .80, hz: [.40, .44, .49], fog: .0030, cl: 0, fx: .12, wet: 1, ex: 1.38, sky: .60, wind: [2.2, 5.5], rain: 1 },
   aska: { n: 'Åska', url: kO, sun: [.72, .80, 1], si: .18, ei: .58, hz: [.27, .31, .38], fog: .0026, cl: 0, fx: .08, wet: 1, ex: 1.34, sky: .40, wind: [3.5, 7.5], rain: 1, storm: 1 },
-  dimma: { n: 'Dimma', url: kO, sun: [1, .97, .92], si: .40, ei: .95, hz: [.66, .69, .71], fog: .0085, cl: 0, fx: .15, wet: .4, ex: 1.06, sky: .95, mist: 1, wind: [.1, .8] },
-  kvall: { n: 'Kvällssol', url: kE, sh: shE, dir: eve, sun: [1, .62, .33], si: 4.6, ei: 1.55, hz: [.56, .44, .42], fog: .00075, cl: .15, fx: 1.15, wet: .15, ex: 1.36, sky: 1.0, wind: [.1, 1.6] }
+  dimma: { n: 'Dimma', url: kO, sun: [1, .97, .92], si: .40, ei: .95, hz: [.66, .69, .71], fog: .0085, cl: 0, fx: .15, wet: .4, ex: 1.06, sky: .95, mist: 1, wind: [.1, .8] }
 };
+// time of day on top of the weather. At night the moon stands where the sun does at midday, so the baked shadows still fit
+export const TOD = { morgon: 'Morgon', dag: 'Dag', kvall: 'Kväll', natt: 'Natt' };
+const mul = (a, b) => a.map((v, i) => v * b[i]);
+export function light(k, t = 'dag') {
+  const w = WX[k] || WX.moln, dry = k == 'klart' || k == 'moln' || !WX[k], fair = k == 'klart'; if (t == 'dag') return { ...w, t };
+  if (t == 'kvall' && dry) return { ...w, t, url: kE, sh: 'E', dir: eve, sun: [1, .62, .33], si: 4.6, ei: 1.55, hz: [.56, .44, .42], fog: .00075, cl: fair ? .1 : .5, fx: 1.15, wet: .15, ex: 1.36, sky: 1, lamp: .55 };
+  if (t == 'morgon' && dry) return { ...w, t, url: kE, sh: 'M', dir: mor, sun: [1, .74, .50], si: 4.3, ei: 1.5, hz: [.60, .53, .55], fog: .00135, cl: fair ? .1 : .5, fx: 1.15, wet: .3, ex: 1.34, sky: 1, tn: [.98, 1.0, 1.04], lamp: .35 };
+  if (t == 'natt') return dry ? { ...w, t, sun: [.60, .74, 1], si: fair ? 1.35 : 1.15, ei: 1.3, hz: [.026, .036, .062], fog: .0009, cl: fair ? .2 : .8, fx: .35, wet: .2, ex: 1.18, sky: 1, nt: 1, lamp: 1, sc: .10, gr: 1 } : { ...w, t, sun: [.55, .68, 1], si: .22, ei: 1.15, hz: k == 'dimma' ? [.070, .080, .100] : [.030, .036, .050], fog: k == 'dimma' ? .0075 : w.fog, cl: 0, fx: .05, ex: 1.25, sky: w.storm ? .6 : .85, nt: 2, lamp: 1, sc: .05, gr: 1 };
+  const e = t == 'kvall', q = e ? [.72, .58, .52] : [.78, .68, .66]; return { ...w, t, sh: e ? 'E' : 'M', dir: e ? eve : mor, sun: mul(w.sun, [1, .82, .66]), si: w.si * .8, ei: w.ei * .78, hz: mul(w.hz, q), sky: w.sky * .72, tn: e ? [1.04, .90, .80] : [1.0, .94, .92], lamp: .8 };
+}
+// what the clock says in Haninge: first and last part of the daylight count as morning and evening
+export function nowTod(d = new Date()) { const R = Math.PI / 180, n = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * R * Math.cos(2 * Math.PI * (n + 10) / 365.25), B_ = 2 * Math.PI * (n - 81) / 364, eq = 9.87 * Math.sin(2 * B_) - 7.53 * Math.cos(B_) - 1.5 * Math.sin(B_), h = ((d.getUTCHours() * 60 + d.getUTCMinutes() + 4 * 18.19 + eq) / 4 - 180), c = (Math.sin(-.833 * R) - Math.sin(59.11 * R) * Math.sin(dec)) / (Math.cos(59.11 * R) * Math.cos(dec)), H0 = Math.acos(clamp(c, -1, 1)) / R, a = ((h + 540) % 360) - 180; return Math.abs(a) > H0 + 5 ? 'natt' : a < -H0 * .68 ? 'morgon' : a > H0 * .68 ? 'kvall' : 'dag'; }
 const Txt = {}, Env = {}, Sh = {};
 export function makeWeather(scene, R, sky, sun, out) {
-  const api = { k: '', rain: null }; Sh.day = U.tS.value;
+  const api = { k: '', rain: null, lamp: 0, night: false }; Sh.day = U.tS.value;
   const load = async (k, url) => { const max = Math.min(R.capabilities.maxTextureSize, mobile || LQ ? 4096 : 8192), i = await loadImg(url); let s = i; if (i.width > max) { s = document.createElement('canvas'); s.width = max; s.height = i.height * max / i.width | 0; s.getContext('2d').drawImage(i, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-  api.set = async k => {
-    const w = WX[k] || WX.moln, d = new THREE.Vector3(...(w.dir || day)).normalize(), ro = (1.2925 - Math.atan2(d.x, -d.z)) / 6.28318; if (api.k == k) return; api.k = k;
-    for (const q in Txt) if (q != w.url) { Txt[q].dispose(); delete Txt[q]; } const t = Txt[w.url] = Txt[w.url] || await load(k, w.url); if (api.k != k) return;
-    if (w.sh) { Sh.eve = Sh.eve || await tex(shE, { nomip: true }); } U.tS.value = w.sh ? Sh.eve : Sh.day; SUN.copy(d); HAZE.setRGB(...w.hz);
-    const u = sky.material.uniforms; u.t.value = t; u.ro.value = ro; u.sk.value = w.sky; u.ms.value.set(...w.hz, w.mist ? 1 : w.rain ? .55 : 0);
-    if (!Env[k]) { const es = new THREE.Scene(), m = skyMat(t, 1); m.uniforms.ro.value = ro; m.uniforms.sk.value = w.sky; m.uniforms.ms.value.copy(u.ms.value); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const pm = new THREE.PMREMGenerator(R); Env[k] = pm.fromScene(es, .02).texture; pm.dispose(); m.dispose(); }
-    scene.environment = Env[k]; scene.environmentIntensity = w.ei; scene.fog.color.copy(HAZE); scene.fog.density = w.fog; sun.color.setRGB(...w.sun); sun.intensity = w.si; U.wx.value.set(w.cl, w.wet, w.fx, w.rain ? 1 : 0); U.sc.value.setRGB(...w.sun); out.ex.value = w.ex; fl = 0; bolt.visible = false; bt2 = 2.5; setWet(w.wet); rain.visible = spl.visible = !!w.rain; birds.visible = !w.rain && !w.mist; api.w = w;
+  api.set = async (wk, t = 'dag') => {
+    const k = wk + '-' + t, w = light(wk, t), d = new THREE.Vector3(...(w.dir || day)).normalize(), ro = (1.2925 - Math.atan2(d.x, -d.z)) / 6.28318; if (api.k == k) return; api.k = k;
+    for (const q in Txt) if (q != w.url) { Txt[q].dispose(); delete Txt[q]; } const tx = Txt[w.url] = Txt[w.url] || await load(k, w.url); if (api.k != k) return;
+    if (w.sh && !Sh[w.sh]) Sh[w.sh] = await tex(w.sh == 'E' ? shE : shM, { nomip: true }); if (api.k != k) return; U.tS.value = w.sh ? Sh[w.sh] : Sh.day; out.bs.value = w.nt ? .11 : .055; out.gr.value = w.gr ? .026 : .018; api.lamp = w.lamp || (['mulet', 'regn', 'aska', 'dimma'].includes(wk) ? .3 : 0); U.uL.value = w.nt ? 1 : w.t == 'dag' ? 0 : (w.lamp || 0) * .5; api.night = !!w.nt; SUN.copy(d); HAZE.setRGB(...w.hz);
+    const u = sky.material.uniforms; u.t.value = tx; u.ro.value = ro; u.sk.value = w.sky; u.nt.value = w.nt || 0; u.tn.value.set(...(w.tn || [1, 1, 1])); u.ms.value.set(...w.hz, w.mist ? 1 : w.rain ? .55 : 0);
+    if (!Env[k]) { const es = new THREE.Scene(), m = skyMat(tx, 1); m.uniforms.ro.value = ro; m.uniforms.sk.value = w.sky; m.uniforms.nt.value = w.nt || 0; m.uniforms.tn.value.copy(u.tn.value); m.uniforms.ms.value.copy(u.ms.value); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), m)); const pm = new THREE.PMREMGenerator(R); Env[k] = pm.fromScene(es, .02).texture; pm.dispose(); m.dispose(); }
+    scene.environment = Env[k]; scene.environmentIntensity = w.ei; scene.fog.color.copy(HAZE); scene.fog.density = w.fog; sun.color.setRGB(...w.sun); sun.intensity = w.si; U.wx.value.set(w.cl, w.wet, w.fx, w.rain ? 1 : 0); U.sc.value.setRGB(...w.sun).multiplyScalar(w.sc ?? 1); out.ex.value = w.ex; fl = 0; bolt.visible = false; bt2 = 2.5; setWet(w.wet); rain.visible = spl.visible = !!w.rain; birds.visible = !w.rain && !w.mist && !w.nt; api.w = w; api.onlamps?.(api.lamp, api.night, w.t);
   };
   // rain: streaks in a box that follows the camera, plus small crowns where drops land
   const N = LQ ? 900 : mobile ? 2600 : 6000, r = rng(5), q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); { const a = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) a[i] = r(); q.setAttribute('o', new THREE.InstancedBufferAttribute(a, 4)); } q.instanceCount = N;
@@ -47,4 +58,4 @@ export function makeWeather(scene, R, sky, sun, out) {
   return api;
 }
 // the weather at the course right now, only fetched when the player picks it
-export async function live() { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=59.111&longitude=18.19&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,is_day&wind_speed_unit=ms', { signal: c.signal }), j = (await r.json()).current, w = j.weather_code, k = w == 45 || w == 48 ? 'dimma' : w >= 95 ? 'aska' : w >= 51 ? 'regn' : !j.is_day ? 'kvall' : j.cloud_cover > 75 ? 'mulet' : j.cloud_cover > 30 ? 'moln' : 'klart'; if (!isFinite(j.wind_speed_10m)) throw 0; return { k, t: j.temperature_2m, s: clamp(j.wind_speed_10m, 0, 9), ws: j.wind_speed_10m, d: j.wind_direction_10m, snow: w >= 71 && w <= 77 || w == 85 || w == 86, night: !j.is_day }; } finally { clearTimeout(t); } }
+export async function live() { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=59.111&longitude=18.19&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,is_day&wind_speed_unit=ms', { signal: c.signal }), j = (await r.json()).current, w = j.weather_code, k = w == 45 || w == 48 ? 'dimma' : w >= 95 ? 'aska' : w >= 51 ? 'regn' : j.cloud_cover > 75 ? 'mulet' : j.cloud_cover > 30 ? 'moln' : 'klart'; if (!isFinite(j.wind_speed_10m)) throw 0; return { k, t: j.temperature_2m, s: clamp(j.wind_speed_10m, 0, 9), ws: j.wind_speed_10m, d: j.wind_direction_10m, snow: w >= 71 && w <= 77 || w == 85 || w == 86, night: !j.is_day }; } finally { clearTimeout(t); } }
